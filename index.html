@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transit Buddy — Navigate Safely in Pune</title>
+    <meta name="description" content="Transit Buddy helps women navigate safely through Pune and surrounding areas with smart routing, community danger zone reporting, live ride tracking, community safety network, and SOS emergency features.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Turf.js for geo operations -->
+    <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+
+    <!-- Firebase SDK (Compat for vanilla JS) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+    
+    <!-- App Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- ============================================ -->
+    <!-- AUTH MODAL                                    -->
+    <!-- ============================================ -->
+    <div id="auth-modal" class="modal-overlay">
+        <div class="modal-card glass-panel" style="max-width:420px">
+            <div class="modal-icon">🛡️</div>
+            <h2 id="auth-modal-title">Welcome to Transit Buddy</h2>
+            <p class="modal-desc" id="auth-modal-desc">Sign in to share danger zones, join the guardian network, and help keep your community safe.</p>
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-tab="login">Login</button>
+                <button class="auth-tab" data-tab="signup">Sign Up</button>
+            </div>
+            <div id="auth-login-form" class="auth-form">
+                <div class="input-group"><input type="email" id="login-email" placeholder="Email address" autocomplete="email"></div>
+                <div class="input-group"><input type="password" id="login-password" placeholder="Password" autocomplete="current-password"></div>
+                <button id="login-btn" class="btn btn-primary btn-full">Login</button>
+            </div>
+            <div id="auth-signup-form" class="auth-form hidden">
+                <div class="input-group"><input type="text" id="signup-name" placeholder="Full Name" autocomplete="name"></div>
+                <div class="input-group"><input type="email" id="signup-email" placeholder="Email address" autocomplete="email"></div>
+                <div class="input-group"><input type="password" id="signup-password" placeholder="Password (min 6 chars)" autocomplete="new-password"></div>
+                <button id="signup-btn" class="btn btn-primary btn-full">Create Account</button>
+            </div>
+            <div class="auth-divider"><span>or</span></div>
+            <button id="google-signin-btn" class="btn btn-google btn-full">
+                <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                Continue with Google
+            </button>
+            <button id="skip-auth-btn" class="btn btn-ghost">Skip for now (limited features)</button>
+            <p id="auth-error" class="auth-error hidden"></p>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- API KEY MODAL                                 -->
+    <!-- ============================================ -->
+    <div id="api-key-modal" class="modal-overlay hidden">
+        <div class="modal-card glass-panel">
+            <div class="modal-icon">🔑</div>
+            <h2>Enable Route Planning</h2>
+            <p class="modal-desc">To enable smart route planning, please enter your <strong>OpenRouteService API key</strong>. It's free!</p>
+            <a href="https://openrouteservice.org/dev/#/signup" target="_blank" class="modal-link">
+                <span class="link-icon">🌐</span> Get your free API key here →
+            </a>
+            <div class="input-group">
+                <input type="text" id="ors-api-key-input" placeholder="Paste your API key here..." autocomplete="off">
+            </div>
+            <button id="save-api-key-btn" class="btn btn-primary btn-glow">
+                <span>Start Transit Buddy</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+            <button id="skip-api-key-btn" class="btn btn-ghost">Skip for now (limited features)</button>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- NAVIGATION BAR                                -->
+    <!-- ============================================ -->
+    <nav id="main-nav" class="glass-nav">
+        <div class="nav-brand">
+            <div class="brand-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="url(#grad1)" stroke-width="2">
+                    <defs><linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#a855f7"/><stop offset="100%" style="stop-color:#ec4899"/></linearGradient></defs>
+                    <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/>
+                </svg>
+            </div>
+            <span class="brand-name">Transit<span class="brand-accent">Buddy</span></span>
+        </div>
+        <div class="nav-links">
+            <a href="#hero" class="nav-link active" data-section="hero">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <span>Home</span>
+            </a>
+            <a href="#map" class="nav-link" data-section="map">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+                <span>Map</span>
+            </a>
+            <a href="#community" class="nav-link" data-section="community">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Community</span>
+            </a>
+            <a href="#report" class="nav-link" data-section="report">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>Report</span>
+            </a>
+            <a href="#ride" class="nav-link" data-section="ride">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                <span>Ride</span>
+            </a>
+            <a href="#contacts" class="nav-link" data-section="contacts">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>Emergency</span>
+            </a>
+        </div>
+        <div class="nav-right">
+            <!-- Theme Toggle -->
+            <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme" title="Switch Light/Dark mode">
+                <svg class="theme-icon-dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <svg class="theme-icon-light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+            <!-- Profile -->
+            <div class="nav-profile" id="nav-profile">
+                <button class="nav-avatar" id="nav-avatar-btn" title="Profile">
+                    <span id="nav-avatar-initial">?</span>
+                </button>
+                <div class="profile-dropdown hidden" id="profile-dropdown">
+                    <div class="profile-dropdown-header">
+                        <div class="profile-dropdown-avatar" id="dd-avatar">?</div>
+                        <div><div id="dd-name" class="dd-name">Guest</div><div id="dd-email" class="dd-email">Not logged in</div></div>
+                    </div>
+                    <hr class="dd-divider">
+                    <button class="dd-item" data-navigate="profile">👤 My Profile</button>
+                    <button class="dd-item" id="dd-logout-btn">🚪 Logout</button>
+                </div>
+            </div>
+            <!-- Login button (shown when logged out) -->
+            <button id="nav-login-btn" class="btn btn-outline" style="padding:6px 16px;font-size:0.82rem;">Login</button>
+            <button id="nav-sos-btn" class="nav-sos-btn" aria-label="SOS Emergency">SOS</button>
+        </div>
+    </nav>
+
+    <!-- ============================================ -->
+    <!-- HERO SECTION                                  -->
+    <!-- ============================================ -->
+    <section id="hero" class="section hero-section active">
+        <div class="hero-bg">
+            <div class="hero-gradient"></div>
+            <div class="hero-particles" id="hero-particles"></div>
+        </div>
+        <div class="hero-content">
+            <div class="hero-badge glass-badge">
+                <span class="badge-dot"></span>
+                Protecting Women in Pune & Beyond
+            </div>
+            <h1 class="hero-title">
+                Navigate <span class="gradient-text">Safely</span>.<br>
+                Anytime. Anywhere.
+            </h1>
+            <p class="hero-subtitle">
+                Smart route planning that avoids danger zones, community safety network, 
+                live ride tracking, and one-tap SOS — your trusted transit companion.
+            </p>
+            <div class="hero-stats">
+                <div class="stat-card glass-panel">
+                    <div class="stat-number" id="stat-zones">0</div>
+                    <div class="stat-label">Danger Zones Reported</div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="stat-number" id="stat-guardians">0</div>
+                    <div class="stat-label">Active Guardians</div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="stat-number">24/7</div>
+                    <div class="stat-label">SOS Available</div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="stat-number">Pune</div>
+                    <div class="stat-label">& Surrounding Areas</div>
+                </div>
+            </div>
+            <div class="hero-actions">
+                <button id="hero-cta" class="btn btn-primary btn-large btn-glow" data-navigate="map">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+                    <span>Open Safe Map</span>
+                </button>
+                <button class="btn btn-outline btn-large" data-navigate="community">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    <span>Join Guardian Network</span>
+                </button>
+            </div>
+            <div class="hero-coverage">
+                <span class="coverage-label">Coverage Areas:</span>
+                <div class="coverage-tags">
+                    <span class="coverage-tag">Pune</span>
+                    <span class="coverage-tag">Pimpri-Chinchwad</span>
+                    <span class="coverage-tag">Hinjewadi</span>
+                    <span class="coverage-tag">Talegaon Dabhade</span>
+                    <span class="coverage-tag">Bhosari</span>
+                    <span class="coverage-tag">Wakad</span>
+                    <span class="coverage-tag">Vadgaon</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- MAP SECTION                                   -->
+    <!-- ============================================ -->
+    <section id="map" class="section map-section">
+        <div id="leaflet-map"></div>
+        <div id="route-panel" class="map-panel glass-panel left-panel">
+            <div class="panel-header">
+                <h3>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                    Route Planner
+                </h3>
+                <button class="panel-toggle" id="toggle-route-panel" aria-label="Toggle panel">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+            </div>
+            <div class="panel-body">
+                <div class="input-group">
+                    <label for="origin-input"><span class="input-dot origin-dot"></span> Start Location</label>
+                    <input type="text" id="origin-input" placeholder="Enter start location or click map...">
+                    <button class="input-action" id="use-my-location" title="Use my current location">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+                    </button>
+                </div>
+                <div class="input-group">
+                    <label for="dest-input"><span class="input-dot dest-dot"></span> Destination</label>
+                    <input type="text" id="dest-input" placeholder="Enter destination...">
+                </div>
+                <div class="route-options">
+                    <label class="checkbox-label"><input type="checkbox" id="avoid-danger" checked><span class="checkbox-custom"></span> Avoid danger zones</label>
+                    <label class="checkbox-label"><input type="checkbox" id="prefer-lit" checked><span class="checkbox-custom"></span> Prefer well-lit routes</label>
+                </div>
+                <button id="find-route-btn" class="btn btn-primary btn-full">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
+                    <span>Find Safest Route</span>
+                </button>
+                <div id="route-results" class="route-results hidden">
+                    <div class="route-card safe-route">
+                        <div class="route-badge safe">🛡️ Safest</div>
+                        <div class="route-info">
+                            <span class="route-stat"><strong id="safe-distance">--</strong> km</span>
+                            <span class="route-stat"><strong id="safe-duration">--</strong> min</span>
+                            <span class="route-stat"><strong id="safe-avoided">0</strong> zones avoided</span>
+                        </div>
+                    </div>
+                    <div class="route-card fast-route">
+                        <div class="route-badge fast">⚡ Fastest</div>
+                        <div class="route-info">
+                            <span class="route-stat"><strong id="fast-distance">--</strong> km</span>
+                            <span class="route-stat"><strong id="fast-duration">--</strong> min</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="map-legend" class="map-legend glass-panel">
+            <h4>Map Legend</h4>
+            <div class="legend-items">
+                <div class="legend-item"><span class="legend-dot" style="background:#ef4444"></span> High Risk</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span> Medium Risk</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#eab308"></span> Low Risk</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#22c55e"></span> Active Guardian</div>
+                <div class="legend-item"><span class="legend-line safe-line"></span> Safest Route</div>
+                <div class="legend-item"><span class="legend-line fast-line"></span> Fastest Route</div>
+            </div>
+        </div>
+        <div class="map-controls">
+            <button class="map-ctrl-btn" id="center-pune-btn" title="Center on Pune">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
+            </button>
+            <button class="map-ctrl-btn" id="toggle-danger-btn" title="Toggle danger zones">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
+            </button>
+            <button class="map-ctrl-btn" id="toggle-guardians-btn" title="Toggle nearby guardians">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </button>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- COMMUNITY SAFETY NETWORK SECTION              -->
+    <!-- ============================================ -->
+    <section id="community" class="section community-section">
+        <div class="section-container">
+            <div class="section-header">
+                <h2>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Community Safety Network
+                </h2>
+                <p>Get help from nearby active users who can reach you faster than authorities</p>
+            </div>
+
+            <div class="community-grid">
+                <!-- Guardian Mode Toggle -->
+                <div class="guardian-card glass-panel">
+                    <div class="guardian-header">
+                        <div class="guardian-shield">🛡️</div>
+                        <h3>Guardian Mode</h3>
+                        <p>When active, nearby users in distress can request your help</p>
+                    </div>
+                    <div class="guardian-toggle-wrap">
+                        <label class="toggle-switch" for="guardian-toggle">
+                            <input type="checkbox" id="guardian-toggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span class="guardian-status" id="guardian-status-text">Inactive</span>
+                    </div>
+                    <div class="guardian-profile hidden" id="guardian-profile">
+                        <div class="input-group">
+                            <label for="guardian-name">Your Display Name</label>
+                            <input type="text" id="guardian-name" placeholder="How should others see you?">
+                        </div>
+                        <div class="input-group">
+                            <label for="guardian-radius">Help Radius</label>
+                            <select id="guardian-radius">
+                                <option value="0.5">500 meters</option>
+                                <option value="1" selected>1 km</option>
+                                <option value="2">2 km</option>
+                                <option value="5">5 km</option>
+                            </select>
+                        </div>
+                        <div class="guardian-stats-row">
+                            <div class="guardian-mini-stat">
+                                <span class="gms-value" id="guardian-helped">0</span>
+                                <span class="gms-label">People Helped</span>
+                            </div>
+                            <div class="guardian-mini-stat">
+                                <span class="gms-value" id="guardian-rating">⭐ 5.0</span>
+                                <span class="gms-label">Trust Score</span>
+                            </div>
+                            <div class="guardian-mini-stat">
+                                <span class="gms-value guardian-online">● Online</span>
+                                <span class="gms-label">Status</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Request Help -->
+                <div class="help-request-card glass-panel">
+                    <h3>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        Request Nearby Help
+                    </h3>
+                    <p>Alert active guardians near you. They'll see your location and can approach to help.</p>
+                    <div class="input-group">
+                        <label for="help-situation">Describe your situation</label>
+                        <select id="help-situation">
+                            <option value="feeling-unsafe">😰 Feeling unsafe / being followed</option>
+                            <option value="need-escort">🚶‍♀️ Need someone to walk with me</option>
+                            <option value="stranded">🚗 Stranded / need a safe ride</option>
+                            <option value="medical">🏥 Minor medical help needed</option>
+                            <option value="other">📋 Other situation</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="help-detail">Additional details (optional)</label>
+                        <textarea id="help-detail" rows="2" placeholder="E.g., I'm near the bus stop wearing a blue jacket..."></textarea>
+                    </div>
+                    <button id="request-help-btn" class="btn btn-primary btn-full btn-glow">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        Send Help Request to Nearby Guardians
+                    </button>
+                </div>
+
+                <!-- Nearby Guardians List -->
+                <div class="nearby-guardians glass-panel">
+                    <div class="nearby-header">
+                        <h3>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            Nearby Active Guardians
+                        </h3>
+                        <span class="guardian-count-badge" id="guardian-count-badge">0 online</span>
+                    </div>
+                    <div id="guardians-list" class="guardians-list">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Active Help Requests -->
+                <div class="active-requests glass-panel">
+                    <h3>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        Active Help Requests Nearby
+                    </h3>
+                    <div id="help-requests-feed" class="help-requests-feed">
+                        <div class="empty-state">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <p>No active help requests in your area. All safe! ✅</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- REPORT DANGER ZONE SECTION                    -->
+    <!-- ============================================ -->
+    <section id="report" class="section report-section">
+        <div class="section-container">
+            <div class="section-header">
+                <h2>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    Report a Danger Zone
+                </h2>
+                <p>Help other women stay safe by reporting unsafe areas in your neighborhood</p>
+            </div>
+            <div class="report-grid">
+                <div class="report-form glass-panel">
+                    <h3>New Report</h3>
+                    <div class="input-group">
+                        <label for="report-location">📍 Location Name</label>
+                        <input type="text" id="report-location" placeholder="e.g., Near Hinjewadi Phase 2 Bridge">
+                    </div>
+                    <div class="report-map-pick">
+                        <label>📌 Pin on Map</label>
+                        <div id="report-minimap" class="report-minimap"></div>
+                        <p class="help-text">Click on the map to mark the danger zone location</p>
+                        <div class="coords-display">
+                            <span id="report-lat">Lat: --</span>
+                            <span id="report-lng">Lng: --</span>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label for="report-type">⚠️ Danger Type</label>
+                        <select id="report-type">
+                            <option value="">Select type...</option>
+                            <option value="poorly-lit">🌑 Poorly Lit Area</option>
+                            <option value="harassment">🚨 Harassment Hotspot</option>
+                            <option value="isolated">🏚️ Isolated / Deserted Area</option>
+                            <option value="stalking">👁️ Stalking Reported</option>
+                            <option value="theft">💰 Theft / Robbery Prone</option>
+                            <option value="construction">🚧 Unsafe Construction Zone</option>
+                            <option value="stray-animals">🐕 Stray Animals</option>
+                            <option value="other">📋 Other</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="report-severity">🔴 Severity Level</label>
+                        <div class="severity-selector" id="severity-selector">
+                            <button class="severity-btn" data-level="1">1</button>
+                            <button class="severity-btn" data-level="2">2</button>
+                            <button class="severity-btn active" data-level="3">3</button>
+                            <button class="severity-btn" data-level="4">4</button>
+                            <button class="severity-btn" data-level="5">5</button>
+                        </div>
+                        <div class="severity-labels"><span>Low</span><span>Critical</span></div>
+                    </div>
+                    <div class="input-group">
+                        <label for="report-time">🕐 Dangerous Time</label>
+                        <select id="report-time">
+                            <option value="night">Night (8 PM - 6 AM)</option>
+                            <option value="evening">Evening (5 PM - 8 PM)</option>
+                            <option value="always">All Times</option>
+                            <option value="early-morning">Early Morning (4 AM - 7 AM)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="report-desc">📝 Description</label>
+                        <textarea id="report-desc" rows="3" placeholder="Describe the danger (e.g., No street lights after 9 PM, isolated stretch near river)"></textarea>
+                    </div>
+                    <button id="submit-report-btn" class="btn btn-primary btn-full">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
+                        Submit Report
+                    </button>
+                </div>
+                <div class="reports-list glass-panel">
+                    <h3>Recent Reports in Pune</h3>
+                    <div id="reports-feed" class="reports-feed">
+                        <div class="empty-state">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                            <p>No reports yet. Be the first to help your community!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- RIDE TRACKING SECTION                         -->
+    <!-- ============================================ -->
+    <section id="ride" class="section ride-section">
+        <div class="section-container">
+            <div class="section-header">
+                <h2>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                    Ride Safety Tracker
+                </h2>
+                <p>Share your live location with emergency contacts during cab rides</p>
+            </div>
+            <div class="ride-grid">
+                <div class="ride-setup glass-panel" id="ride-setup-panel">
+                    <h3>Setup Ride Tracking</h3>
+                    <div class="input-group">
+                        <label for="ride-contact-name">👤 Emergency Contact Name</label>
+                        <input type="text" id="ride-contact-name" placeholder="e.g., Mom, Sister, Friend">
+                    </div>
+                    <div class="input-group">
+                        <label for="ride-contact-phone">📱 Emergency Contact Phone</label>
+                        <input type="tel" id="ride-contact-phone" placeholder="+91 XXXXXXXXXX">
+                    </div>
+                    <div class="input-group">
+                        <label for="ride-dest">📍 Ride Destination</label>
+                        <input type="text" id="ride-dest" placeholder="Where are you going?">
+                    </div>
+                    <div class="input-group">
+                        <label for="ride-vehicle">🚗 Vehicle Details (optional)</label>
+                        <input type="text" id="ride-vehicle" placeholder="e.g., White Maruti Swift MH12 AB1234">
+                    </div>
+                    <div class="saved-contacts" id="saved-contacts">
+                        <h4>Saved Contacts</h4>
+                        <div id="contacts-list" class="contacts-list"></div>
+                    </div>
+                    <button id="start-ride-btn" class="btn btn-primary btn-full btn-glow">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        Start Ride & Share Location
+                    </button>
+                </div>
+                <div class="ride-active glass-panel hidden" id="ride-active-panel">
+                    <div class="ride-status">
+                        <div class="ride-status-indicator live"><span class="live-dot"></span> LIVE TRACKING</div>
+                    </div>
+                    <div id="ride-map" class="ride-map"></div>
+                    <div class="ride-info">
+                        <div class="ride-stat"><span class="ride-stat-label">Duration</span><span class="ride-stat-value" id="ride-duration">00:00</span></div>
+                        <div class="ride-stat"><span class="ride-stat-label">Shared With</span><span class="ride-stat-value" id="ride-shared-with">--</span></div>
+                        <div class="ride-stat"><span class="ride-stat-label">Status</span><span class="ride-stat-value ride-safe">Safe ✓</span></div>
+                    </div>
+                    <button id="end-ride-btn" class="btn btn-danger btn-full">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>
+                        End Ride
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- EMERGENCY CONTACTS SECTION                    -->
+    <!-- ============================================ -->
+    <section id="contacts" class="section contacts-section">
+        <div class="section-container">
+            <div class="section-header">
+                <h2>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    Emergency Contacts — Pune
+                </h2>
+                <p>One-tap access to police, women helplines, and local safety resources</p>
+            </div>
+            <div class="emergency-grid">
+                <div class="emergency-card glass-panel critical"><div class="emergency-icon">🚨</div><div class="emergency-info"><h3>Emergency Response (ERSS)</h3><p>Universal emergency number — Police, Ambulance, Fire</p><span class="emergency-number">112</span></div><a href="tel:112" class="btn btn-danger btn-call"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg> Call Now</a></div>
+                <div class="emergency-card glass-panel women"><div class="emergency-icon">👩‍🦰</div><div class="emergency-info"><h3>Women Helpline (24/7)</h3><p>Toll-free helpline for women in distress — counseling & rescue</p><span class="emergency-number">181</span></div><a href="tel:181" class="btn btn-women btn-call"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg> Call Now</a></div>
+                <div class="emergency-card glass-panel women"><div class="emergency-icon">👮‍♀️</div><div class="emergency-info"><h3>Women Police Helpline</h3><p>Dedicated police helpline for women's safety complaints</p><span class="emergency-number">1091</span></div><a href="tel:1091" class="btn btn-women btn-call"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg> Call Now</a></div>
+                <div class="emergency-card glass-panel police"><div class="emergency-icon">🚔</div><div class="emergency-info"><h3>Police Emergency</h3><p>Immediate police response for crime in progress</p><span class="emergency-number">100</span></div><a href="tel:100" class="btn btn-police btn-call"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg> Call Now</a></div>
+                <div class="emergency-card glass-panel police"><div class="emergency-icon">🏛️</div><div class="emergency-info"><h3>Pune City Police Control Room</h3><p>Local police control room for Pune city jurisdiction</p><span class="emergency-number">020-26126296</span></div><a href="tel:02026126296" class="btn btn-police btn-call"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg> Call Now</a></div>
+                <div class="emergency-card glass-panel medical"><div class="emergency-icon">🚑</div><div class="emergency-info"><h3>Ambulance</h3><p>Medical emergency ambulance service</p><span class="emergency-number">108</span></div><a href="tel:108" class="btn btn-medical btn-call"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg> Call Now</a></div>
+                <div class="emergency-card glass-panel"><div class="emergency-icon">🆘</div><div class="emergency-info"><h3>Disaster Management (Pune)</h3><p>Pune District Disaster Management Control Room</p><span class="emergency-number">1077</span></div><a href="tel:1077" class="btn btn-outline btn-call"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg> Call Now</a></div>
+                <div class="emergency-card glass-panel"><div class="emergency-icon">👧</div><div class="emergency-info"><h3>Child Helpline</h3><p>For children in need of care and protection</p><span class="emergency-number">1098</span></div><a href="tel:1098" class="btn btn-outline btn-call"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg> Call Now</a></div>
+            </div>
+            <div class="personal-contacts glass-panel">
+                <h3>Your Personal Emergency Contacts</h3>
+                <p class="help-text">These contacts will be alerted when you press SOS or start ride tracking</p>
+                <div id="personal-contacts-list" class="personal-contacts-list"></div>
+                <div class="add-contact-form">
+                    <div class="input-row">
+                        <input type="text" id="new-contact-name" placeholder="Contact name">
+                        <input type="tel" id="new-contact-phone" placeholder="+91 XXXXXXXXXX">
+                        <button id="add-contact-btn" class="btn btn-primary">+ Add</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- SOS OVERLAY                                   -->
+    <!-- ============================================ -->
+    <div id="sos-overlay" class="sos-overlay hidden">
+        <div class="sos-content">
+            <div class="sos-strobe" id="sos-strobe"></div>
+            <h1 class="sos-title">🆘 EMERGENCY SOS</h1>
+            <p class="sos-subtitle">Alerting emergency contacts, authorities & nearby guardians</p>
+            <div class="sos-location" id="sos-location">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Fetching location...</span>
+            </div>
+            <div class="sos-actions">
+                <a href="tel:112" class="sos-action-btn call-112" id="sos-call-112"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg><span>Call 112</span></a>
+                <a href="tel:1091" class="sos-action-btn call-1091" id="sos-call-1091"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg><span>Women Helpline 1091</span></a>
+                <button class="sos-action-btn sms-contacts" id="sos-sms-btn"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>SMS Emergency Contacts</span></button>
+                <button class="sos-action-btn alarm-btn" id="sos-alarm-btn"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Sound Alarm</span></button>
+                <button class="sos-action-btn guardian-alert-btn" id="sos-guardian-btn"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Alert Nearby Guardians</span></button>
+            </div>
+            <button id="cancel-sos-btn" class="btn btn-ghost sos-cancel">Cancel SOS</button>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- FLOATING SOS BUTTON                           -->
+    <!-- ============================================ -->
+    <button id="sos-fab" class="sos-fab" aria-label="SOS Emergency Button">
+        <div class="sos-fab-pulse"></div>
+        <div class="sos-fab-pulse delay"></div>
+        <span class="sos-fab-text">SOS</span>
+    </button>
+
+    <!-- ============================================ -->
+    <!-- PROFILE SECTION                               -->
+    <!-- ============================================ -->
+    <section id="profile" class="section profile-section">
+        <div class="section-container">
+            <div class="section-header"><h2>👤 My Profile</h2><p>Manage your account and safety settings</p></div>
+            <div class="profile-grid">
+                <div class="profile-main glass-panel">
+                    <div class="profile-card-top">
+                        <div class="profile-big-avatar" id="profile-avatar">?</div>
+                        <h3 id="profile-name">Guest</h3>
+                        <p id="profile-email" class="text-muted">Not logged in</p>
+                    </div>
+                    <div class="profile-stats-row">
+                        <div class="profile-stat"><span class="ps-value" id="profile-zones-count">0</span><span class="ps-label">Zones Reported</span></div>
+                        <div class="profile-stat"><span class="ps-value" id="profile-helped-count">0</span><span class="ps-label">People Helped</span></div>
+                        <div class="profile-stat"><span class="ps-value" id="profile-trust">⭐ 5.0</span><span class="ps-label">Trust Score</span></div>
+                    </div>
+                    <button id="profile-logout-btn" class="btn btn-danger btn-full" style="margin-top:20px">🚪 Logout</button>
+                </div>
+                <div class="profile-settings glass-panel">
+                    <h3>Settings</h3>
+                    <div class="input-group"><label>Display Name</label><input type="text" id="profile-display-name" placeholder="Your name"></div>
+                    <button id="save-profile-btn" class="btn btn-primary btn-full">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- App JS -->
+    <script src="app.js"></script>
+</body>
+</html>
