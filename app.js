@@ -30,25 +30,65 @@
         PUNE_CENTER: [18.5596, 73.7900],
         DEFAULT_ZOOM: 12,
         ORS_BASE: 'https://api.openrouteservice.org',
+        ORS_API_KEY: '5b3ce3597851110001cf6248',
         NOMINATIM_BASE: 'https://nominatim.openstreetmap.org',
         DANGER_ZONE_BUFFER_KM: 0.3,
+        NOTIFICATION_RADIUS_KM: 5,
         STORAGE_KEYS: {
-            API_KEY: 'tb_ors_api_key',
             PERSONAL_CONTACTS: 'tb_personal_contacts',
             RIDE_CONTACT: 'tb_ride_contact',
-            THEME: 'tb_theme'
+            THEME: 'tb_theme',
+            VOTED_REPORTS: 'tb_voted_reports'
         },
         PUNE_BOUNDS: [[18.35, 73.55], [18.85, 74.05]]
     };
 
+    // Incident categories with icons and auto-priority
+    const CATEGORIES = {
+        'accident': { icon: '🚗', label: 'Accident', priority: 'HIGH' },
+        'harassment': { icon: '🚨', label: 'Harassment', priority: 'HIGH' },
+        'fire': { icon: '🔥', label: 'Fire', priority: 'HIGH' },
+        'stalking': { icon: '👁️', label: 'Stalking', priority: 'HIGH' },
+        'suspicious-activity': { icon: '🕵️', label: 'Suspicious Activity', priority: 'MEDIUM' },
+        'theft': { icon: '💰', label: 'Theft / Robbery', priority: 'MEDIUM' },
+        'poorly-lit': { icon: '🌑', label: 'Poorly Lit Area', priority: 'LOW' },
+        'infrastructure': { icon: '🚧', label: 'Infrastructure Issue', priority: 'LOW' },
+        'isolated': { icon: '🏚️', label: 'Isolated Area', priority: 'LOW' },
+        'stray-animals': { icon: '🐕', label: 'Stray Animals', priority: 'LOW' },
+        'construction': { icon: '🏗️', label: 'Construction Zone', priority: 'LOW' },
+        'other': { icon: '📋', label: 'Other', priority: 'LOW' }
+    };
+
+    const PRIORITY_COLORS = { HIGH: '#ef4444', MEDIUM: '#f59e0b', LOW: '#22c55e' };
+    const STATUS_COLORS = { 'Submitted': '#3b82f6', 'In Progress': '#f59e0b', 'Resolved': '#22c55e' };
+
+    // Mock ward boundaries for Pune (polygons as [lat,lng] arrays)
+    const PUNE_WARDS = [
+        { id: 'W01', name: 'Shivajinagar', authority: 'Cllr. Anil Deshmukh', center: [18.5308, 73.8475], polygon: [[18.52,73.83],[18.54,73.83],[18.54,73.86],[18.52,73.86]] },
+        { id: 'W02', name: 'Kothrud', authority: 'Cllr. Priya Patil', center: [18.5074, 73.8077], polygon: [[18.49,73.79],[18.52,73.79],[18.52,73.82],[18.49,73.82]] },
+        { id: 'W03', name: 'Deccan', authority: 'Cllr. Rajesh Sharma', center: [18.5196, 73.8400], polygon: [[18.51,73.83],[18.53,73.83],[18.53,73.86],[18.51,73.86]] },
+        { id: 'W04', name: 'Hadapsar', authority: 'Cllr. Meena Jadhav', center: [18.5089, 73.9260], polygon: [[18.49,73.91],[18.53,73.91],[18.53,73.94],[18.49,73.94]] },
+        { id: 'W05', name: 'Kondhwa', authority: 'Cllr. Suresh More', center: [18.4720, 73.8930], polygon: [[18.45,73.87],[18.49,73.87],[18.49,73.91],[18.45,73.91]] },
+        { id: 'W06', name: 'Aundh-Baner', authority: 'Cllr. Sneha Kulkarni', center: [18.5590, 73.8070], polygon: [[18.55,73.79],[18.58,73.79],[18.58,73.82],[18.55,73.82]] },
+        { id: 'W07', name: 'Hinjewadi', authority: 'Cllr. Vikram Gaikwad', center: [18.5946, 73.7185], polygon: [[18.57,73.70],[18.62,73.70],[18.62,73.74],[18.57,73.74]] },
+        { id: 'W08', name: 'Wakad', authority: 'Cllr. Pooja Bhosale', center: [18.5990, 73.7630], polygon: [[18.58,73.74],[18.62,73.74],[18.62,73.78],[18.58,73.78]] },
+        { id: 'W09', name: 'Pimpri', authority: 'Cllr. Ashok Dhanavade', center: [18.6280, 73.8000], polygon: [[18.61,73.78],[18.65,73.78],[18.65,73.82],[18.61,73.82]] },
+        { id: 'W10', name: 'Chinchwad', authority: 'Cllr. Kavita Mane', center: [18.6470, 73.7860], polygon: [[18.63,73.76],[18.67,73.76],[18.67,73.80],[18.63,73.80]] },
+        { id: 'W11', name: 'Bhosari', authority: 'Cllr. Ravi Shinde', center: [18.6410, 73.8500], polygon: [[18.62,73.83],[18.66,73.83],[18.66,73.87],[18.62,73.87]] },
+        { id: 'W12', name: 'Talegaon', authority: 'Cllr. Ganesh Wagh', center: [18.7350, 73.6756], polygon: [[18.71,73.65],[18.76,73.65],[18.76,73.70],[18.71,73.70]] },
+        { id: 'W13', name: 'Vadgaon Budruk', authority: 'Cllr. Swati Pawar', center: [18.5050, 73.7880], polygon: [[18.49,73.77],[18.52,73.77],[18.52,73.80],[18.49,73.80]] },
+        { id: 'W14', name: 'Katraj', authority: 'Cllr. Nilesh Kadam', center: [18.4570, 73.8650], polygon: [[18.44,73.85],[18.47,73.85],[18.47,73.88],[18.44,73.88]] },
+        { id: 'W15', name: 'Pune Station Area', authority: 'Cllr. Deepak Joshi', center: [18.5285, 73.8742], polygon: [[18.52,73.86],[18.54,73.86],[18.54,73.89],[18.52,73.89]] }
+    ];
+
     const SAMPLE_DANGER_ZONES = [
-        { lat: 18.5912, lng: 73.7388, type: 'poorly-lit', severity: 4, location: 'Hinjewadi Phase 3 Road', description: 'Very poorly lit stretch after 9 PM.', time: 'night', upvotes: 12 },
-        { lat: 18.6298, lng: 73.7997, type: 'harassment', severity: 5, location: 'Near Pimpri Bus Stand', description: 'Multiple eve-teasing incidents during evening.', time: 'evening', upvotes: 23 },
-        { lat: 18.6508, lng: 73.7682, type: 'isolated', severity: 3, location: 'Bhosari Industrial Area', description: 'Deserted zone after work hours.', time: 'night', upvotes: 8 },
-        { lat: 18.7340, lng: 73.6780, type: 'poorly-lit', severity: 4, location: 'Talegaon Station Road', description: 'No street lights for ~500m.', time: 'night', upvotes: 15 },
-        { lat: 18.5074, lng: 73.8077, type: 'harassment', severity: 4, location: 'Near Deccan Gymkhana', description: 'Harassment near bus stop late evening.', time: 'evening', upvotes: 18 },
-        { lat: 18.5633, lng: 73.7718, type: 'isolated', severity: 3, location: 'Vadgaon Budruk Bypass', description: 'Isolated bypass with limited lighting.', time: 'night', upvotes: 6 },
-        { lat: 18.6073, lng: 73.7519, type: 'stalking', severity: 5, location: 'Wakad Bridge Underpass', description: 'Multiple stalking incidents. Avoid after dark.', time: 'night', upvotes: 20 }
+        { lat: 18.5912, lng: 73.7388, category: 'poorly-lit', type: 'poorly-lit', severity: 4, priority: 'LOW', location: 'Hinjewadi Phase 3 Road', description: 'Very poorly lit stretch after 9 PM.', time: 'night', confirmCount: 12, rejectCount: 1, status: 'Submitted' },
+        { lat: 18.6298, lng: 73.7997, category: 'harassment', type: 'harassment', severity: 5, priority: 'HIGH', location: 'Near Pimpri Bus Stand', description: 'Multiple eve-teasing incidents during evening.', time: 'evening', confirmCount: 23, rejectCount: 2, status: 'In Progress' },
+        { lat: 18.6508, lng: 73.7682, category: 'isolated', type: 'isolated', severity: 3, priority: 'LOW', location: 'Bhosari Industrial Area', description: 'Deserted zone after work hours.', time: 'night', confirmCount: 8, rejectCount: 0, status: 'Submitted' },
+        { lat: 18.7340, lng: 73.6780, category: 'poorly-lit', type: 'poorly-lit', severity: 4, priority: 'LOW', location: 'Talegaon Station Road', description: 'No street lights for ~500m.', time: 'night', confirmCount: 15, rejectCount: 1, status: 'Resolved' },
+        { lat: 18.5074, lng: 73.8077, category: 'harassment', type: 'harassment', severity: 4, priority: 'HIGH', location: 'Near Deccan Gymkhana', description: 'Harassment near bus stop late evening.', time: 'evening', confirmCount: 18, rejectCount: 3, status: 'In Progress' },
+        { lat: 18.5633, lng: 73.7718, category: 'isolated', type: 'isolated', severity: 3, priority: 'LOW', location: 'Vadgaon Budruk Bypass', description: 'Isolated bypass with limited lighting.', time: 'night', confirmCount: 6, rejectCount: 0, status: 'Submitted' },
+        { lat: 18.6073, lng: 73.7519, category: 'stalking', type: 'stalking', severity: 5, priority: 'HIGH', location: 'Wakad Bridge Underpass', description: 'Multiple stalking incidents. Avoid after dark.', time: 'night', confirmCount: 20, rejectCount: 1, status: 'In Progress' }
     ];
 
     // ============================================
@@ -56,7 +96,7 @@
     // ============================================
     const state = {
         currentUser: null,
-        orsApiKey: null, map: null, reportMinimap: null, rideMap: null,
+        orsApiKey: '5b3ce3597851110001cf6248', map: null, reportMinimap: null, rideMap: null,
         dangerZones: [], personalContacts: [],
         dangerLayerGroup: null, guardianLayerGroup: null,
         safeRouteLayer: null, fastRouteLayer: null,
@@ -69,7 +109,12 @@
         geocodeTimeout: null, currentSection: 'hero',
         guardianMode: false, nearbyGuardians: [], helpRequests: [],
         currentTheme: 'dark',
-        unsubDangerZones: null, unsubGuardians: null, unsubHelpRequests: null
+        unsubDangerZones: null, unsubGuardians: null, unsubHelpRequests: null,
+        // New feature state
+        userLocation: null, userWard: null,
+        feedFilter: 'nearby', reportImageBase64: null,
+        votedReports: [], lastReportTime: 0,
+        previousZoneIds: new Set()
     };
 
     // ============================================
@@ -97,15 +142,69 @@
         return `${Math.floor(hours / 24)}d ago`;
     }
 
-    function getDangerTypeLabel(type) {
-        const labels = { 'poorly-lit': '🌑 Poorly Lit', 'harassment': '🚨 Harassment', 'isolated': '🏚️ Isolated', 'stalking': '👁️ Stalking', 'theft': '💰 Theft', 'construction': '🚧 Construction', 'stray-animals': '🐕 Stray Animals', 'other': '📋 Other' };
-        return labels[type] || type;
+    function getCategoryLabel(cat) {
+        const c = CATEGORIES[cat];
+        return c ? `${c.icon} ${c.label}` : (cat || 'Unknown');
     }
+    // Backward compat wrapper
+    function getDangerTypeLabel(type) { return getCategoryLabel(type); }
+    function getCategoryPriority(cat) { return (CATEGORIES[cat] || {}).priority || 'LOW'; }
+    function getPriorityLabel(p) { return p === 'HIGH' ? '🔴 High' : p === 'MEDIUM' ? '🟡 Medium' : '🟢 Low'; }
+    function getPriorityClass(p) { return `priority-${p.toLowerCase()}`; }
+    function getStatusClass(s) { return `status-${(s || 'submitted').toLowerCase().replace(/\s/g, '-')}`; }
     function getSeverityClass(s) { return s >= 4 ? 'severity-high' : s >= 3 ? 'severity-medium' : 'severity-low'; }
     function getSeverityLabel(s) { return s >= 4 ? 'High Risk' : s >= 3 ? 'Moderate' : 'Low'; }
     function getSeverityColor(s) { return s >= 4 ? '#ef4444' : s >= 3 ? '#f59e0b' : '#eab308'; }
     function loadFromStorage(key, fallback = []) { try { const d = localStorage.getItem(key); return d ? JSON.parse(d) : fallback; } catch { return fallback; } }
     function saveToStorage(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) { console.warn('Storage full', e); } }
+
+    // Ward geo-mapping using Turf.js
+    function getWardForLocation(lat, lng) {
+        const pt = turf.point([lng, lat]);
+        for (const ward of PUNE_WARDS) {
+            const poly = turf.polygon([[...ward.polygon.map(p => [p[1], p[0]]), [ward.polygon[0][1], ward.polygon[0][0]]]]);
+            if (turf.booleanPointInPolygon(pt, poly)) return ward;
+        }
+        return { id: 'W00', name: 'General Ward', authority: 'Municipal Commissioner' };
+    }
+
+    // Image resize to base64 (free alternative to Firebase Storage)
+    function resizeImageToBase64(file, maxSize = 400) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let w = img.width, h = img.height;
+                    if (w > h) { if (w > maxSize) { h = h * maxSize / w; w = maxSize; } }
+                    else { if (h > maxSize) { w = w * maxSize / h; h = maxSize; } }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL('image/jpeg', 0.7));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function getUserLocation() {
+        return new Promise(resolve => {
+            if (!navigator.geolocation) { resolve(null); return; }
+            navigator.geolocation.getCurrentPosition(
+                pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+                () => resolve(null), { enableHighAccuracy: true, timeout: 5000 }
+            );
+        });
+    }
+
+    function getVerificationBadge(confirm, reject) {
+        const c = confirm || 0, r = reject || 0;
+        if (c >= 5) return '<span class="verify-badge verified">✅ Verified</span>';
+        if (c < 3 && r > c) return '<span class="verify-badge unverified">⚠️ Unverified</span>';
+        return '<span class="verify-badge pending">🔍 Pending</span>';
+    }
 
     // ============================================
     // AUTH
@@ -158,7 +257,6 @@
 
         $('#skip-auth-btn').addEventListener('click', () => {
             $('#auth-modal').classList.add('hidden');
-            showApiKeyModal();
             showToast('Browsing as guest. Login for full features.', 'warning');
         });
 
@@ -171,7 +269,6 @@
             if (user) {
                 $('#auth-modal').classList.add('hidden');
                 onUserLoggedIn(user);
-                showApiKeyModal();
             } else {
                 onUserLoggedOut();
             }
@@ -262,7 +359,8 @@
             const batch = db.batch();
             SAMPLE_DANGER_ZONES.forEach(z => {
                 const ref = db.collection('dangerZones').doc();
-                batch.set(ref, { ...z, userId: 'system', userName: 'Transit Buddy', timestamp: Date.now() - Math.random() * 86400000 * 7 });
+                const ward = getWardForLocation(z.lat, z.lng);
+                batch.set(ref, { ...z, category: z.category || z.type, priority: z.priority || getCategoryPriority(z.category || z.type), wardId: ward.id, wardName: ward.name, authorityName: ward.authority, status: z.status || 'Submitted', confirmCount: z.confirmCount || 0, rejectCount: z.rejectCount || 0, userId: 'system', userName: 'Transit Buddy', timestamp: Date.now() - Math.random() * 86400000 * 7 });
             });
             await batch.commit();
         }
@@ -273,10 +371,28 @@
 
         // Danger Zones - real-time
         state.unsubDangerZones = db.collection('dangerZones').orderBy('timestamp', 'desc').onSnapshot(snap => {
+            const newIds = new Set(snap.docs.map(d => d.id));
             state.dangerZones = snap.docs.map(d => ({ id: d.id, ...d.data() }));
             renderDangerZonesOnMap();
             renderReportsFeed();
+            renderLiveFeed();
+            renderDashboard();
             $('#stat-zones').textContent = state.dangerZones.length;
+            // Smart notifications for NEW reports
+            if (state.previousZoneIds.size > 0) {
+                snap.docs.forEach(d => {
+                    if (!state.previousZoneIds.has(d.id)) {
+                        const z = d.data();
+                        const p = z.priority || getCategoryPriority(z.category || z.type);
+                        const shouldNotify = p === 'HIGH' || (state.userLocation && turf.distance(turf.point([state.userLocation.lng, state.userLocation.lat]), turf.point([z.lng, z.lat]), { units: 'kilometers' }) <= CONFIG.NOTIFICATION_RADIUS_KM);
+                        if (shouldNotify) {
+                            const pColor = p === 'HIGH' ? 'error' : p === 'MEDIUM' ? 'warning' : 'info';
+                            showToast(`${getCategoryLabel(z.category || z.type)} reported near ${z.location}`, pColor);
+                        }
+                    }
+                });
+            }
+            state.previousZoneIds = newIds;
         });
 
         // Guardians - real-time
@@ -348,31 +464,7 @@
         window.scrollTo(0, 0);
     }
 
-    // ============================================
-    // API KEY MODAL
-    // ============================================
-    function showApiKeyModal() {
-        const saved = localStorage.getItem(CONFIG.STORAGE_KEYS.API_KEY);
-        if (saved) { state.orsApiKey = saved; return; }
-        $('#api-key-modal').classList.remove('hidden');
-    }
-
-    function initApiKeyModal() {
-        const saved = localStorage.getItem(CONFIG.STORAGE_KEYS.API_KEY);
-        if (saved) state.orsApiKey = saved;
-        $('#save-api-key-btn').addEventListener('click', () => {
-            const key = $('#ors-api-key-input').value.trim();
-            if (key.length < 10) { showToast('Please enter a valid API key', 'error'); return; }
-            state.orsApiKey = key;
-            localStorage.setItem(CONFIG.STORAGE_KEYS.API_KEY, key);
-            $('#api-key-modal').classList.add('hidden');
-            showToast('API Key saved!', 'success');
-        });
-        $('#skip-api-key-btn').addEventListener('click', () => {
-            $('#api-key-modal').classList.add('hidden');
-            showToast('Running without API key. Route planning limited.', 'warning');
-        });
-    }
+    // API key is now hardcoded in CONFIG — no modal needed
 
     // ============================================
     // MAP
@@ -502,7 +594,7 @@
 
     async function findRoute() {
         if (!state.originCoords || !state.destCoords) { showToast('Set both locations', 'warning'); return; }
-        if (!state.orsApiKey) { showToast('API key required', 'error'); return; }
+        if (!state.orsApiKey) { showToast('Route planning unavailable', 'error'); return; }
         const btn = $('#find-route-btn'); btn.innerHTML = '<span class="loading-spinner"></span> Finding...'; btn.disabled = true;
         try {
             let avoid = null;
@@ -517,7 +609,7 @@
             if (fast) { state.fastRouteLayer = L.polyline(fast.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), { color: '#f59e0b', weight: 4, opacity: 0.5, dashArray: '8, 8' }).addTo(state.map); const s = fast.routes[0].summary; $('#fast-distance').textContent = (s.distance / 1000).toFixed(1); $('#fast-duration').textContent = Math.round(s.duration / 60); }
             if (safe) { state.safeRouteLayer = L.polyline(safe.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), { color: '#22d3ee', weight: 5, opacity: 0.8 }).addTo(state.map); const s = safe.routes[0].summary; $('#safe-distance').textContent = (s.distance / 1000).toFixed(1); $('#safe-duration').textContent = Math.round(s.duration / 60); $('#safe-avoided').textContent = avoid ? state.dangerZones.filter(z => z.severity >= 3).length : 0; state.map.fitBounds(state.safeRouteLayer.getBounds().pad(0.1)); }
             $('#route-results').classList.remove('hidden');
-        } catch (e) { showToast('Route failed. Check API key.', 'error'); } finally { btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg><span>Find Safest Route</span>`; btn.disabled = false; }
+        } catch (e) { showToast('Route calculation failed. Please try again.', 'error'); } finally { btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg><span>Find Safest Route</span>`; btn.disabled = false; }
     }
 
     async function fetchRoute(origin, dest, avoid) {
@@ -549,32 +641,126 @@
     function initReportSystem() {
         $$('.severity-btn').forEach(btn => { btn.addEventListener('click', () => { $$('.severity-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); state.selectedSeverity = parseInt(btn.dataset.level); }); });
         $('#submit-report-btn').addEventListener('click', submitReport);
+        // Image upload handler
+        const imgInput = $('#report-image');
+        if (imgInput) {
+            imgInput.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) { state.reportImageBase64 = null; $('#image-preview').classList.add('hidden'); return; }
+                if (file.size > 5 * 1024 * 1024) { showToast('Image too large (max 5MB)', 'warning'); imgInput.value = ''; return; }
+                state.reportImageBase64 = await resizeImageToBase64(file);
+                const preview = $('#image-preview');
+                preview.innerHTML = `<img src="${state.reportImageBase64}" alt="Preview">`;
+                preview.classList.remove('hidden');
+            });
+        }
+        // Auto-location button
+        const autoLocBtn = $('#report-auto-location');
+        if (autoLocBtn) {
+            autoLocBtn.addEventListener('click', async () => {
+                autoLocBtn.innerHTML = '<span class="loading-spinner"></span>';
+                const loc = await getUserLocation();
+                if (loc) {
+                    state.reportCoords = loc;
+                    if (state.reportMinimap) {
+                        if (state.reportMarker) state.reportMinimap.removeLayer(state.reportMarker);
+                        state.reportMarker = L.marker([loc.lat, loc.lng], { icon: L.divIcon({ className: 'x', html: `<div style="width:20px;height:20px;border-radius:50%;background:#ef4444;border:3px solid white;box-shadow:0 0 12px rgba(239,68,68,0.5)"></div>`, iconSize: [20, 20], iconAnchor: [10, 10] }) }).addTo(state.reportMinimap);
+                        state.reportMinimap.flyTo([loc.lat, loc.lng], 15);
+                    }
+                    $('#report-lat').textContent = `Lat: ${loc.lat.toFixed(5)}`;
+                    $('#report-lng').textContent = `Lng: ${loc.lng.toFixed(5)}`;
+                    showToast('Location captured!', 'success');
+                } else { showToast('Could not get location', 'error'); }
+                autoLocBtn.innerHTML = '📍 Use My Location';
+            });
+        }
     }
 
     async function submitReport() {
         const location = $('#report-location').value.trim();
-        const type = $('#report-type').value;
-        if (!location || !type) { showToast('Fill location and danger type', 'warning'); return; }
-        if (!state.reportCoords) { showToast('Click map to mark location', 'warning'); return; }
+        const category = $('#report-type').value;
+        if (!location || !category) { showToast('Fill location and incident category', 'warning'); return; }
+        if (!state.reportCoords) { showToast('Click map or use GPS to mark location', 'warning'); return; }
         if (!state.currentUser) { showToast('Please login to submit reports', 'error'); return; }
-        const report = { lat: state.reportCoords.lat, lng: state.reportCoords.lng, type, severity: state.selectedSeverity, location, description: $('#report-desc').value.trim(), time: $('#report-time').value, upvotes: 0, timestamp: Date.now(), userId: state.currentUser.uid, userName: state.currentUser.displayName || 'Anonymous' };
-        await db.collection('dangerZones').add(report);
-        // Update user stats
-        await db.collection('users').doc(state.currentUser.uid).update({ zonesReported: firebase.firestore.FieldValue.increment(1) });
-        $('#report-location').value = ''; $('#report-type').value = ''; $('#report-desc').value = '';
-        if (state.reportMarker) { state.reportMinimap.removeLayer(state.reportMarker); state.reportMarker = null; }
-        state.reportCoords = null; $('#report-lat').textContent = 'Lat: --'; $('#report-lng').textContent = 'Lng: --';
-        showToast('Danger zone reported! Visible to all users 🙏', 'success');
+        // Rate limiting: 1 report per 30 seconds
+        if (Date.now() - state.lastReportTime < 30000) { showToast('Please wait before submitting another report', 'warning'); return; }
+        const btn = $('#submit-report-btn');
+        btn.innerHTML = '<span class="loading-spinner"></span> Submitting...'; btn.disabled = true;
+        try {
+            const ward = getWardForLocation(state.reportCoords.lat, state.reportCoords.lng);
+            const priority = getCategoryPriority(category);
+            const report = {
+                lat: state.reportCoords.lat, lng: state.reportCoords.lng,
+                category, type: category, // backward compat
+                severity: state.selectedSeverity, priority,
+                location, description: $('#report-desc').value.trim(),
+                time: $('#report-time').value,
+                wardId: ward.id, wardName: ward.name, authorityName: ward.authority,
+                status: 'Submitted',
+                confirmCount: 0, rejectCount: 0,
+                imageBase64: state.reportImageBase64 || null,
+                timestamp: Date.now(),
+                userId: state.currentUser.uid,
+                userName: state.currentUser.displayName || 'Anonymous'
+            };
+            await db.collection('dangerZones').add(report);
+            await db.collection('users').doc(state.currentUser.uid).update({ zonesReported: firebase.firestore.FieldValue.increment(1) });
+            state.lastReportTime = Date.now();
+            // Reset form
+            $('#report-location').value = ''; $('#report-type').value = ''; $('#report-desc').value = '';
+            state.reportImageBase64 = null;
+            const preview = $('#image-preview'); if (preview) { preview.innerHTML = ''; preview.classList.add('hidden'); }
+            const imgInput = $('#report-image'); if (imgInput) imgInput.value = '';
+            if (state.reportMarker) { state.reportMinimap.removeLayer(state.reportMarker); state.reportMarker = null; }
+            state.reportCoords = null; $('#report-lat').textContent = 'Lat: --'; $('#report-lng').textContent = 'Lng: --';
+            showToast(`Incident reported! Assigned to ${ward.authority} (${ward.name}) 🏛️`, 'success');
+        } catch (e) { showToast('Failed to submit report', 'error'); console.error(e); }
+        finally { btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg> Submit Report`; btn.disabled = false; }
     }
 
     function renderReportsFeed() {
         const feed = $('#reports-feed');
+        if (!feed) return;
         if (!state.dangerZones.length) { feed.innerHTML = '<div class="empty-state"><p>No reports yet.</p></div>'; return; }
-        feed.innerHTML = state.dangerZones.slice(0, 30).map(z => `<div class="report-item"><div class="report-item-header"><span class="report-item-type">${getDangerTypeLabel(z.type)}</span><span class="report-item-severity ${getSeverityClass(z.severity)}">${getSeverityLabel(z.severity)}</span></div><div class="report-item-location">📍 ${z.location}</div>${z.description ? `<div class="report-item-desc">${z.description}</div>` : ''}<div class="report-item-time">By: ${z.userName || 'Anonymous'} • ${z.time === 'always' ? 'All times' : z.time} • ${formatTimeAgo(z.timestamp)}</div><div class="report-item-actions"><button class="report-upvote" data-id="${z.id}">👍 <span>${z.upvotes || 0}</span> Confirm</button></div></div>`).join('');
-        feed.querySelectorAll('.report-upvote').forEach(btn => {
+        state.votedReports = loadFromStorage(CONFIG.STORAGE_KEYS.VOTED_REPORTS, []);
+        feed.innerHTML = state.dangerZones.slice(0, 30).map(z => {
+            const cat = z.category || z.type;
+            const p = z.priority || getCategoryPriority(cat);
+            const voted = state.votedReports.includes(z.id);
+            return `<div class="report-item">
+                <div class="report-item-header">
+                    <span class="report-item-type">${getCategoryLabel(cat)}</span>
+                    <span class="feed-priority-badge ${getPriorityClass(p)}">${getPriorityLabel(p)}</span>
+                </div>
+                <div class="report-item-location">📍 ${z.location}</div>
+                ${z.description ? `<div class="report-item-desc">${z.description}</div>` : ''}
+                <div class="report-item-meta">
+                    <span class="feed-status-badge ${getStatusClass(z.status)}">${z.status || 'Submitted'}</span>
+                    ${z.wardName ? `<span class="report-ward">🏛️ ${z.wardName}</span>` : ''}
+                    ${getVerificationBadge(z.confirmCount, z.rejectCount)}
+                </div>
+                <div class="report-item-time">By: ${z.userName || 'Anonymous'} • ${formatTimeAgo(z.timestamp)}</div>
+                <div class="report-item-actions">
+                    <button class="report-confirm ${voted ? 'voted' : ''}" data-id="${z.id}" ${voted ? 'disabled' : ''}>👍 <span>${z.confirmCount || 0}</span> Confirm</button>
+                    <button class="report-reject ${voted ? 'voted' : ''}" data-id="${z.id}" ${voted ? 'disabled' : ''}>❌ <span>${z.rejectCount || 0}</span> Not Valid</button>
+                </div>
+            </div>`;
+        }).join('');
+        // Verification click handlers
+        feed.querySelectorAll('.report-confirm').forEach(btn => {
             btn.addEventListener('click', async () => {
-                if (!state.currentUser) { showToast('Login to upvote', 'warning'); return; }
-                await db.collection('dangerZones').doc(btn.dataset.id).update({ upvotes: firebase.firestore.FieldValue.increment(1) });
+                if (!state.currentUser) { showToast('Login to verify', 'warning'); return; }
+                state.votedReports.push(btn.dataset.id);
+                saveToStorage(CONFIG.STORAGE_KEYS.VOTED_REPORTS, state.votedReports);
+                await db.collection('dangerZones').doc(btn.dataset.id).update({ confirmCount: firebase.firestore.FieldValue.increment(1) });
+            });
+        });
+        feed.querySelectorAll('.report-reject').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!state.currentUser) { showToast('Login to verify', 'warning'); return; }
+                state.votedReports.push(btn.dataset.id);
+                saveToStorage(CONFIG.STORAGE_KEYS.VOTED_REPORTS, state.votedReports);
+                await db.collection('dangerZones').doc(btn.dataset.id).update({ rejectCount: firebase.firestore.FieldValue.increment(1) });
             });
         });
     }
@@ -765,13 +951,154 @@
     function registerSW() { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {}); }
 
     // ============================================
+    // LIVE SAFETY FEED
+    // ============================================
+    function initLiveFeed() {
+        $$('.feed-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                $$('.feed-filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.feedFilter = btn.dataset.filter;
+                renderLiveFeed();
+            });
+        });
+    }
+
+    function renderLiveFeed() {
+        const feed = $('#live-feed-list');
+        if (!feed) return;
+        let zones = [...state.dangerZones];
+
+        // Filter based on selected mode
+        if (state.feedFilter === 'ward' && state.userWard) {
+            zones = zones.filter(z => z.wardId === state.userWard.id);
+        } else if (state.feedFilter === 'nearby' && state.userLocation) {
+            zones = zones.filter(z => {
+                const dist = turf.distance(turf.point([state.userLocation.lng, state.userLocation.lat]), turf.point([z.lng, z.lat]), { units: 'kilometers' });
+                return dist <= CONFIG.NOTIFICATION_RADIUS_KM;
+            });
+        }
+
+        // Update feed count
+        const countEl = $('#feed-count');
+        if (countEl) countEl.textContent = zones.length;
+
+        if (!zones.length) {
+            feed.innerHTML = '<div class="empty-state"><p>No incidents in your area. Stay safe! ✅</p></div>';
+            return;
+        }
+
+        feed.innerHTML = zones.slice(0, 50).map(z => {
+            const cat = z.category || z.type;
+            const p = z.priority || getCategoryPriority(cat);
+            const pColor = PRIORITY_COLORS[p] || '#22c55e';
+            return `<div class="feed-card" style="border-left: 4px solid ${pColor}">
+                <div class="feed-card-header">
+                    <span class="feed-card-category">${getCategoryLabel(cat)}</span>
+                    <span class="feed-card-time">${formatTimeAgo(z.timestamp)}</span>
+                </div>
+                <div class="feed-card-location">📍 ${z.location}</div>
+                ${z.description ? `<div class="feed-card-desc">${z.description}</div>` : ''}
+                ${z.imageBase64 ? `<img class="feed-card-image" src="${z.imageBase64}" alt="Incident photo">` : ''}
+                <div class="feed-card-footer">
+                    <span class="feed-priority-badge ${getPriorityClass(p)}">${getPriorityLabel(p)}</span>
+                    <span class="feed-status-badge ${getStatusClass(z.status)}">${z.status || 'Submitted'}</span>
+                    ${getVerificationBadge(z.confirmCount, z.rejectCount)}
+                </div>
+                <div class="feed-card-authority">
+                    ${z.authorityName ? `<span>🏛️ Assigned to: ${z.authorityName}</span>` : ''}
+                    ${z.wardName ? `<span class="feed-ward-tag">${z.wardName}</span>` : ''}
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    // ============================================
+    // WARD DASHBOARD
+    // ============================================
+    function renderDashboard() {
+        const container = $('#dashboard-content');
+        if (!container) return;
+
+        const wardZones = state.userWard
+            ? state.dangerZones.filter(z => z.wardId === state.userWard.id)
+            : state.dangerZones;
+
+        const total = wardZones.length;
+        const pending = wardZones.filter(z => (z.status || 'Submitted') === 'Submitted').length;
+        const inProgress = wardZones.filter(z => z.status === 'In Progress').length;
+        const resolved = wardZones.filter(z => z.status === 'Resolved').length;
+
+        // Stats
+        const statsEl = $('#dash-total'); if (statsEl) statsEl.textContent = total;
+        const pendEl = $('#dash-pending'); if (pendEl) pendEl.textContent = pending;
+        const progEl = $('#dash-progress'); if (progEl) progEl.textContent = inProgress;
+        const resEl = $('#dash-resolved'); if (resEl) resEl.textContent = resolved;
+
+        // Ward info
+        const wardInfo = $('#dash-ward-info');
+        if (wardInfo && state.userWard) {
+            wardInfo.innerHTML = `<div class="dash-ward-name">🏛️ ${state.userWard.name} Ward</div><div class="dash-ward-auth">Authority: ${state.userWard.authority}</div>`;
+        } else if (wardInfo) {
+            wardInfo.innerHTML = `<div class="dash-ward-name">📍 All Pune</div><div class="dash-ward-auth">Enable location for ward-specific data</div>`;
+        }
+
+        // Category breakdown
+        const catChart = $('#dash-category-chart');
+        if (catChart) {
+            const catCounts = {};
+            wardZones.forEach(z => {
+                const cat = z.category || z.type || 'other';
+                catCounts[cat] = (catCounts[cat] || 0) + 1;
+            });
+            const sorted = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+            const maxCount = sorted.length ? sorted[0][1] : 1;
+            catChart.innerHTML = sorted.map(([cat, count]) => {
+                const pct = Math.round(count / maxCount * 100);
+                const catInfo = CATEGORIES[cat] || { icon: '📋', label: cat };
+                const p = catInfo.priority || 'LOW';
+                return `<div class="dash-bar-row">
+                    <span class="dash-bar-label">${catInfo.icon} ${catInfo.label}</span>
+                    <div class="dash-bar-track"><div class="dash-bar-fill" style="width:${pct}%;background:${PRIORITY_COLORS[p]}"></div></div>
+                    <span class="dash-bar-count">${count}</span>
+                </div>`;
+            }).join('');
+        }
+
+        // Recent reports
+        const recentList = $('#dash-recent');
+        if (recentList) {
+            const recent = wardZones.slice(0, 8);
+            recentList.innerHTML = recent.length ? recent.map(z => {
+                const cat = z.category || z.type;
+                return `<div class="dash-recent-item">
+                    <span class="dash-recent-cat">${getCategoryLabel(cat)}</span>
+                    <span class="dash-recent-loc">${z.location}</span>
+                    <span class="feed-status-badge ${getStatusClass(z.status)}">${z.status || 'Submitted'}</span>
+                    <span class="dash-recent-time">${formatTimeAgo(z.timestamp)}</span>
+                </div>`;
+            }).join('') : '<p class="text-muted" style="padding:16px;font-size:0.85rem">No reports in this ward yet.</p>';
+        }
+    }
+
+    // ============================================
+    // USER LOCATION INIT
+    // ============================================
+    async function initUserLocation() {
+        const loc = await getUserLocation();
+        if (loc) {
+            state.userLocation = loc;
+            state.userWard = getWardForLocation(loc.lat, loc.lng);
+        }
+    }
+
+    // ============================================
     // INIT
     // ============================================
     function init() {
         initTheme();
         initAuth();
         initProfile();
-        initApiKeyModal();
         initNavigation();
         initReportSystem();
         initCommunityNetwork();
@@ -779,7 +1106,10 @@
         initPersonalContacts();
         initSOS();
         initParticles();
+        initLiveFeed();
         registerSW();
+        initUserLocation();
+        state.votedReports = loadFromStorage(CONFIG.STORAGE_KEYS.VOTED_REPORTS, []);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -62,27 +62,6 @@
         </div>
     </div>
 
-    <!-- ============================================ -->
-    <!-- API KEY MODAL                                 -->
-    <!-- ============================================ -->
-    <div id="api-key-modal" class="modal-overlay hidden">
-        <div class="modal-card glass-panel">
-            <div class="modal-icon">🔑</div>
-            <h2>Enable Route Planning</h2>
-            <p class="modal-desc">To enable smart route planning, please enter your <strong>OpenRouteService API key</strong>. It's free!</p>
-            <a href="https://openrouteservice.org/dev/#/signup" target="_blank" class="modal-link">
-                <span class="link-icon">🌐</span> Get your free API key here →
-            </a>
-            <div class="input-group">
-                <input type="text" id="ors-api-key-input" placeholder="Paste your API key here..." autocomplete="off">
-            </div>
-            <button id="save-api-key-btn" class="btn btn-primary btn-glow">
-                <span>Start Transit Buddy</span>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </button>
-            <button id="skip-api-key-btn" class="btn btn-ghost">Skip for now (limited features)</button>
-        </div>
-    </div>
 
     <!-- ============================================ -->
     <!-- NAVIGATION BAR                                -->
@@ -114,9 +93,13 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 <span>Report</span>
             </a>
-            <a href="#ride" class="nav-link" data-section="ride">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-                <span>Ride</span>
+            <a href="#feed" class="nav-link" data-section="feed">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+                <span>Feed</span>
+            </a>
+            <a href="#dashboard" class="nav-link" data-section="dashboard">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span>Dashboard</span>
             </a>
             <a href="#contacts" class="nav-link" data-section="contacts">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
@@ -417,9 +400,9 @@
             <div class="section-header">
                 <h2>
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                    Report a Danger Zone
+                    Report an Incident
                 </h2>
-                <p>Help other women stay safe by reporting unsafe areas in your neighborhood</p>
+                <p>Help your community stay safe by reporting unsafe areas and incidents</p>
             </div>
             <div class="report-grid">
                 <div class="report-form glass-panel">
@@ -431,24 +414,37 @@
                     <div class="report-map-pick">
                         <label>📌 Pin on Map</label>
                         <div id="report-minimap" class="report-minimap"></div>
-                        <p class="help-text">Click on the map to mark the danger zone location</p>
+                        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+                            <button id="report-auto-location" class="btn btn-outline" style="padding:6px 14px;font-size:0.82rem;">📍 Use My Location</button>
+                            <p class="help-text" style="margin:0">or click the map</p>
+                        </div>
                         <div class="coords-display">
                             <span id="report-lat">Lat: --</span>
                             <span id="report-lng">Lng: --</span>
                         </div>
                     </div>
                     <div class="input-group">
-                        <label for="report-type">⚠️ Danger Type</label>
+                        <label for="report-type">📋 Incident Category</label>
                         <select id="report-type">
-                            <option value="">Select type...</option>
-                            <option value="poorly-lit">🌑 Poorly Lit Area</option>
-                            <option value="harassment">🚨 Harassment Hotspot</option>
-                            <option value="isolated">🏚️ Isolated / Deserted Area</option>
-                            <option value="stalking">👁️ Stalking Reported</option>
-                            <option value="theft">💰 Theft / Robbery Prone</option>
-                            <option value="construction">🚧 Unsafe Construction Zone</option>
-                            <option value="stray-animals">🐕 Stray Animals</option>
-                            <option value="other">📋 Other</option>
+                            <option value="">Select category...</option>
+                            <optgroup label="🔴 High Priority">
+                                <option value="accident">🚗 Accident</option>
+                                <option value="harassment">🚨 Harassment</option>
+                                <option value="fire">🔥 Fire</option>
+                                <option value="stalking">👁️ Stalking</option>
+                            </optgroup>
+                            <optgroup label="🟡 Medium Priority">
+                                <option value="suspicious-activity">🕵️ Suspicious Activity</option>
+                                <option value="theft">💰 Theft / Robbery</option>
+                            </optgroup>
+                            <optgroup label="🟢 Low Priority">
+                                <option value="poorly-lit">🌑 Poorly Lit Area</option>
+                                <option value="infrastructure">🚧 Infrastructure Issue</option>
+                                <option value="isolated">🏚️ Isolated Area</option>
+                                <option value="stray-animals">🐕 Stray Animals</option>
+                                <option value="construction">🏗️ Construction Zone</option>
+                                <option value="other">📋 Other</option>
+                            </optgroup>
                         </select>
                     </div>
                     <div class="input-group">
@@ -463,7 +459,7 @@
                         <div class="severity-labels"><span>Low</span><span>Critical</span></div>
                     </div>
                     <div class="input-group">
-                        <label for="report-time">🕐 Dangerous Time</label>
+                        <label for="report-time">🕐 Time of Occurrence</label>
                         <select id="report-time">
                             <option value="night">Night (8 PM - 6 AM)</option>
                             <option value="evening">Evening (5 PM - 8 PM)</option>
@@ -473,7 +469,12 @@
                     </div>
                     <div class="input-group">
                         <label for="report-desc">📝 Description</label>
-                        <textarea id="report-desc" rows="3" placeholder="Describe the danger (e.g., No street lights after 9 PM, isolated stretch near river)"></textarea>
+                        <textarea id="report-desc" rows="3" placeholder="Describe the incident (e.g., No street lights after 9 PM, isolated stretch near river)"></textarea>
+                    </div>
+                    <div class="input-group">
+                        <label for="report-image">📷 Photo Evidence (optional)</label>
+                        <input type="file" id="report-image" accept="image/*" class="file-input">
+                        <div id="image-preview" class="image-preview hidden"></div>
                     </div>
                     <button id="submit-report-btn" class="btn btn-primary btn-full">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
@@ -487,6 +488,79 @@
                             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
                             <p>No reports yet. Be the first to help your community!</p>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- LIVE SAFETY FEED SECTION                     -->
+    <!-- ============================================ -->
+    <section id="feed" class="section feed-section">
+        <div class="section-container">
+            <div class="section-header">
+                <h2>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+                    Live Safety Feed
+                </h2>
+                <p>Real-time incident reports from your area — <strong id="feed-count">0</strong> active</p>
+            </div>
+            <div class="feed-filter-bar">
+                <button class="feed-filter-btn" data-filter="ward">🏛️ My Ward</button>
+                <button class="feed-filter-btn active" data-filter="nearby">📍 Nearby (5 km)</button>
+                <button class="feed-filter-btn" data-filter="all">🌐 All Pune</button>
+            </div>
+            <div id="live-feed-list" class="live-feed-list">
+                <div class="empty-state"><p>Loading feed...</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- WARD DASHBOARD SECTION                       -->
+    <!-- ============================================ -->
+    <section id="dashboard" class="section dashboard-section">
+        <div class="section-container">
+            <div class="section-header">
+                <h2>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    Ward Dashboard
+                </h2>
+                <p>Safety analytics for your area</p>
+            </div>
+            <div id="dashboard-content">
+                <div id="dash-ward-info" class="dash-ward-card glass-panel"></div>
+                <div class="dashboard-stats-grid">
+                    <div class="dash-stat-card glass-panel">
+                        <div class="dash-stat-icon">📊</div>
+                        <div class="dash-stat-value" id="dash-total">0</div>
+                        <div class="dash-stat-label">Total Reports</div>
+                    </div>
+                    <div class="dash-stat-card glass-panel">
+                        <div class="dash-stat-icon">🔵</div>
+                        <div class="dash-stat-value" id="dash-pending">0</div>
+                        <div class="dash-stat-label">Pending</div>
+                    </div>
+                    <div class="dash-stat-card glass-panel">
+                        <div class="dash-stat-icon">🟡</div>
+                        <div class="dash-stat-value" id="dash-progress">0</div>
+                        <div class="dash-stat-label">In Progress</div>
+                    </div>
+                    <div class="dash-stat-card glass-panel">
+                        <div class="dash-stat-icon">✅</div>
+                        <div class="dash-stat-value" id="dash-resolved">0</div>
+                        <div class="dash-stat-label">Resolved</div>
+                    </div>
+                </div>
+                <div class="dashboard-grid">
+                    <div class="glass-panel">
+                        <h3 style="font-family:var(--font-display);font-size:1.1rem;font-weight:600;margin-bottom:16px">📊 Category Breakdown</h3>
+                        <div id="dash-category-chart" class="dash-category-chart"></div>
+                    </div>
+                    <div class="glass-panel">
+                        <h3 style="font-family:var(--font-display);font-size:1.1rem;font-weight:600;margin-bottom:16px">🕐 Recent Reports</h3>
+                        <div id="dash-recent" class="dash-recent-list"></div>
                     </div>
                 </div>
             </div>
